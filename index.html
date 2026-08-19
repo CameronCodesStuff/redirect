@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fragment Redirect Maker</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --border: #334155;
+            --success: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        input[type="url"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-color);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="url"]:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .result-container {
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .result-box {
+            display: flex;
+            gap: 0.55rem;
+            margin-top: 0.5rem;
+        }
+
+        .result-box input {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.65rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            flex: 1;
+            outline: none;
+        }
+
+        .copy-btn {
+            background-color: var(--border);
+            color: var(--text-color);
+            width: auto;
+            padding: 0 1rem;
+            font-size: 0.9rem;
+        }
+
+        .copy-btn.copied {
+            background-color: var(--success);
+        }
+
+        #redirect-status {
+            text-align: center;
+            padding: 2rem;
+            display: none;
+        }
+
+        #redirect-status h2 {
+            margin-bottom: 0.75rem;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Generator Interface -->
+    <div class="container" id="generator-view">
+        <h1>Fragment Redirect Maker</h1>
+        <p>Paste a destination URL below to generate a clean, client-side redirect link using a URL fragment (#).</p>
+        
+        <form id="redirect-form" onsubmit="generateLink(event)">
+            <div class="form-group">
+                <label for="target-url">Destination URL</label>
+                <input type="url" id="target-url" placeholder="https://example.com/page" required>
+            </div>
+            <button type="submit">Generate Redirect Link</button>
+        </form>
+
+        <div class="result-container" id="result-container">
+            <label>Your Redirect Link</label>
+            <div class="result-box">
+                <input type="text" id="generated-link" readonly>
+                <button type="button" class="copy-btn" id="copy-btn" onclick="copyLink()">Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auto-Redirect View (Triggered if # is present in the current URL) -->
+    <div class="container" id="redirect-status">
+        <h2>Redirecting...</h2>
+        <p>Taking you to <span id="destination-display" style="word-break: break-all; color: var(--text-color);"></span></p>
+    </div>
+
+    <script>
+        // Check if the page was loaded with a fragment redirect
+        const hash = window.location.hash.substring(1); // Remove the '#' character
+
+        if (hash) {
+            // Hide generator, show redirect status
+            document.getElementById('generator-view').style.display = 'none';
+            document.getElementById('redirect-status').style.display = 'block';
+            
+            // Decode the hash in case it was URI-encoded
+            let targetUrl = decodeURIComponent(hash);
+            
+            // Basic validation to ensure it looks like a URL
+            if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
+                targetUrl = 'https://' + targetUrl;
+            }
+
+            document.getElementById('destination-display').textContent = targetUrl;
+
+            // Perform the redirect after a brief delay
+            setTimeout(() => {
+                window.location.replace(targetUrl);
+            }, 800);
+        }
+
+        function generateLink(event) {
+            event.preventDefault();
+            const inputUrl = document.getElementById('target-url').value.trim();
+            
+            // Construct the redirect URL using the current page's origin and pathname + #encoded_url
+            const baseUrl = window.location.origin + window.location.pathname;
+            const finalLink = `${baseUrl}#${encodeURIComponent(inputUrl)}`;
+
+            // Display result
+            document.getElementById('generated-link').value = finalLink;
+            document.getElementById('result-container').style.display = 'block';
+        }
+
+        function copyLink() {
+            const linkInput = document.getElementById('generated-link');
+            linkInput.select();
+            linkInput.setSelectionRange(0, 99999); // For mobile devices
+            
+            navigator.clipboard.writeText(linkInput.value).then(() => {
+                const copyBtn = document.getElementById('copy-btn');
+                copyBtn.textContent = 'Copied!';
+                copyBtn.classList.add('copied');
+                
+                setTimeout(() => {
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
